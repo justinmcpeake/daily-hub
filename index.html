@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Daily Hub</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Daily Hub">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --ink: #1c1f26;
+    --ink-soft: #6b7280;
+    --line: #e5e7eb;
+    --accent: #4f46e5;
+    --accent-soft: #eef2ff;
+    --amber: #b45309;
+    --red: #b91c1c;
+    --teal: #0f766e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  /* Mobile-first: on an actual phone this renders edge-to-edge, no frame. */
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Plain, standard flow — no absolute/overflow scroll tricks that can swallow clicks/focus. */
+  .device-label { display: none; }
+  .device-bezel { width: 100%; background: none; border-radius: 0; padding: 0; }
+  .device-screen { width: 100%; background: var(--bg); border-radius: 0; position: relative; }
+  .dynamic-island { display: none; }
+  .device-scroll { width: 100%; }
+  #app {
+    max-width: 100%;
+    margin: 0 auto;
+    padding-bottom: 90px;
+    position: relative;
+  }
+
+  header.top {
+    padding: 20px 18px 10px;
+  }
+  header.top h1 {
+    font-size: 20px;
+    margin: 0 0 2px;
+    font-weight: 700;
+  }
+  header.top p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+  .tab { display: none; padding: 4px 16px 16px; animation: fade .15s ease; }
+  .tab.active { display: block; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .card h2 {
+    font-size: 15px;
+    margin: 0 0 10px;
+    font-weight: 700;
+  }
+  .card h2 .sub { color: var(--ink-soft); font-weight: 400; font-size: 12px; display:block; margin-top:2px; }
+
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0 0 14px;
+  }
+  fieldset legend {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+    padding: 0;
+  }
+  label.field {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin: 8px 0 4px;
+  }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fafafa;
+    color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 38px; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; background: #fff; }
+
+  .date-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .date-row label { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+  input[type="date"].date-picker {
+    width: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fafafa;
+    color: var(--ink);
+  }
+
+  .scale { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .scale input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .scale label {
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: 50%;
+    font-size: 12.5px; font-weight: 600; color: var(--ink-soft);
+    background: #fafafa; cursor: pointer;
+  }
+  .scale input[type="radio"]:checked + label {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .scale input[type="radio"]:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .mc-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .mc-options input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .mc-options label {
+    display: block; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+    background: #fafafa; font-size: 13.5px; cursor: pointer; line-height: 1.35;
+  }
+  .mc-options input[type="radio"]:checked + label {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .mc-options input[type="radio"]:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    width: 100%;
+  }
+  .btn-primary:active { opacity: .85; }
+  .btn-secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-row button { flex: 1; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    padding: 8px;
+    text-decoration: underline;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c1f26;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+
+  nav.bottom {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 28px);
+    max-width: 393px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    display: flex;
+    gap: 2px;
+    padding: 5px;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+    box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+    z-index: 40;
+  }
+  nav.bottom button {
+    flex: 1;
+    background: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 6px;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 13px;
+  }
+  nav.bottom button .ic { font-size: 16px; }
+  nav.bottom button.active { color: #fff; background: var(--ink); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); flex-shrink: 0; }
+  .badge.urgent::before { background: var(--red); }
+  .badge.action::before { background: var(--amber); }
+  .badge.health::before { background: var(--teal); }
+
+  .item {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #fafafa;
+  }
+  .item .from { font-size: 12px; color: var(--ink-soft); }
+  .item .subj { font-size: 13.5px; font-weight: 600; margin: 2px 0 3px; }
+  .item .snip { font-size: 12.5px; color: var(--ink-soft); }
+
+  .empty { color: var(--ink-soft); font-size: 13px; text-align: center; padding: 18px 0; }
+  .hist { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+  .hist-entry { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 6px; }
+  .hist-entry b { color: var(--ink); }
+
+  .streak {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .streak .n { font-size: 30px; font-weight: 800; color: var(--accent); }
+  .streak .lbl { font-size: 12px; color: var(--ink-soft); }
+
+  .qtext { font-size: 15px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; }
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid var(--accent-soft);
+    border-top-color: var(--accent); border-radius: 50%;
+    display: inline-block; animation: spin .7s linear infinite; vertical-align: -3px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .muted { color: var(--ink-soft); font-size: 12px; }
+
+  /* Desktop-only decorative framing — placed last so it correctly overrides the
+     base rules above at matching widths. Purely cosmetic, doesn't touch scroll/focus. */
+  @media (min-width: 600px) {
+    body {
+      background: linear-gradient(180deg, #eef0f3 0%, #dfe2e8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 32px 16px;
+      min-height: 100vh;
+    }
+    .device-label { display: block; font-size: 13px; font-weight: 600; color: #6b7280; letter-spacing: .02em; }
+    .device-bezel {
+      width: 421px;
+      max-width: 421px;
+      background: linear-gradient(160deg, #2b2b2d, #131314 60%);
+      border-radius: 66px;
+      padding: 14px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.35), 0 4px 14px rgba(0,0,0,0.2), inset 0 0 0 1.5px rgba(255,255,255,0.08);
+    }
+    /* Auto height — the bezel just wraps snugly around whatever content there is,
+       nav is a normal last-in-flow element so it's always physically attached to
+       the bottom edge of the card. No fixed height, no overflow, no absolute/sticky
+       tricks — guaranteed attachment regardless of content length or window size. */
+    .device-screen {
+      border-radius: 52px;
+      overflow: hidden;
+      padding-top: 40px;
+      padding-bottom: 16px;
+    }
+    #app { padding-bottom: 16px; }
+    .dynamic-island {
+      display: block;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 37px;
+      background: #000;
+      border-radius: 20px;
+      z-index: 20;
+    }
+    nav.bottom {
+      position: static;
+      left: auto;
+      transform: none;
+      margin: 14px auto 0;
+    }
+    .toast { position: fixed; }
+  }
+</style>
+</head>
+<body>
+<div class="device-label">iPhone 16 — 393 × 852pt preview</div>
+<div class="device-bezel">
+<div class="device-screen">
+<div class="dynamic-island"></div>
+<div class="device-scroll">
+<div id="app">
+  <header class="top">
+    <h1 id="greeting">Daily Hub</h1>
+    <p id="dateLine"></p>
+  </header>
+
+  <!-- DIARY -->
+  <div class="tab active" id="tab-diary">
+    <div class="card">
+      <h2>Diary <span class="sub" id="diaryStatus">Not written today</span></h2>
+      <div class="date-row">
+        <label for="diaryDate">Entry for</label>
+        <input type="date" id="diaryDate" class="date-picker">
+      </div>
+      <form id="diaryForm">
+        <fieldset>
+          <legend>Work &amp; Business</legend>
+          <textarea name="workBusiness" placeholder="What happened at work today?"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Ideas &amp; Learning</legend>
+          <label class="field">New ideas</label>
+          <textarea name="ideasNew"></textarea>
+          <label class="field">Learned</label>
+          <textarea name="ideasLearned"></textarea>
+          <label class="field">Listening</label>
+          <textarea name="ideasListening"></textarea>
+          <label class="field">Research</label>
+          <textarea name="ideasResearch"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Finances &amp; Wealth</legend>
+          <textarea name="finances"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Health &amp; Energy</legend>
+          <label class="field">Energy (0–10)</label>
+          <div class="scale" id="scale-healthEnergy"></div>
+          <label class="field">Exercise</label>
+          <textarea name="healthExercise"></textarea>
+          <label class="field">Sleep (0–10)</label>
+          <div class="scale" id="scale-healthSleep"></div>
+          <label class="field">Food / drink</label>
+          <textarea name="healthFood"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Mindset &amp; Feelings</legend>
+          <label class="field">Feeling (0–10)</label>
+          <div class="scale" id="scale-feelingScore"></div>
+          <textarea name="feeling" placeholder="Note (optional)"></textarea>
+          <label class="field">Stress / anxiety</label>
+          <textarea name="stress"></textarea>
+          <label class="field">Gratitude</label>
+          <textarea name="gratitude"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Relationships &amp; People</legend>
+          <label class="field">Talked with</label>
+          <textarea name="talkedWith"></textarea>
+          <label class="field">Follow-up</label>
+          <textarea name="followUp"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>Admin &amp; Life Ops</legend>
+          <label class="field">Putting off</label>
+          <textarea name="puttingOff"></textarea>
+          <label class="field">Pending decisions</label>
+          <textarea name="pendingDecisions"></textarea>
+        </fieldset>
+        <fieldset>
+          <legend>End of Day</legend>
+          <label class="field">Carry into tomorrow</label>
+          <textarea name="carryTomorrow"></textarea>
+          <label class="field">On mind</label>
+          <textarea name="onMind"></textarea>
+        </fieldset>
+        <button type="submit" class="btn-primary">Save today's entry</button>
+      </form>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="copyDiaryBtn">Copy as text</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Recent entries</h2>
+      <div id="diaryHistory"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="tab" id="tab-profile">
+    <div class="card">
+      <h2>Profile question <span class="sub" id="profileStatus">Not answered today</span></h2>
+      <div class="qtext" id="profileQuestion"></div>
+      <div class="mc-options" id="profileOptions"></div>
+      <textarea id="profileOtherText" placeholder="Write your own answer..." style="display:none; min-height:60px;"></textarea>
+      <button class="btn-primary" id="profileSaveBtn" style="margin-top:10px;">Save answer</button>
+    </div>
+    <div class="card">
+      <h2>Recent answers</h2>
+      <div id="profileHistory"></div>
+    </div>
+  </div>
+
+  <!-- LINKEDIN -->
+  <div class="tab" id="tab-linkedin">
+    <div class="card">
+      <div class="streak">
+        <span class="n" id="liStreak">0</span>
+        <span class="lbl">day streak</span>
+      </div>
+      <h2 style="margin-top:10px;">Post on LinkedIn today?</h2>
+      <div class="btn-row">
+        <button class="btn-primary" id="liPostedBtn">Posted ✓</button>
+        <button class="btn-secondary" id="liSkipBtn">Not today</button>
+      </div>
+      <p class="muted" id="liTodayStatus" style="margin-top:10px;"></p>
+    </div>
+    <div class="card">
+      <h2>This week's post ideas <span class="sub" id="liSuggestMeta">Not generated yet</span></h2>
+      <button class="btn-primary" id="liSuggestBtn">Refresh</button>
+      <p class="muted" style="margin-top:8px;">Generated automatically once a week from your diary and calendar — this just re-checks the sheet.</p>
+      <div id="liSuggestions" style="margin-top:12px;"></div>
+    </div>
+    <div class="card">
+      <h2>Last 14 days</h2>
+      <div id="liHistory"></div>
+    </div>
+  </div>
+
+  <!-- TRIAGE -->
+  <div class="tab" id="tab-triage">
+    <div class="card">
+      <h2>Inbox triage <span class="sub" id="triageMeta">Not checked yet</span></h2>
+      <button class="btn-primary" id="triageBtn">Refresh</button>
+      <p class="muted" style="margin-top:8px;">Updated automatically each morning. Flags urgent, action-needed, and health mail — login/security notifications are filtered out.</p>
+    </div>
+    <div class="card" id="triageResultsCard" style="display:none;">
+      <h2>Flagged</h2>
+      <div id="triageResults"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom">
+  <button data-tab="diary" class="active"><span class="ic">📔</span>Diary</button>
+  <button data-tab="profile"><span class="ic">🧭</span>Profile</button>
+  <button data-tab="linkedin"><span class="ic">💼</span>LinkedIn</button>
+  <button data-tab="triage"><span class="ic">📥</span>Inbox</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+</div>
+</div>
+</div>
+
+<script>
+/* ---------- API (Google Sheets via Apps Script Web App) ---------- */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyLuD1v_u4Ch8vFk7bOL6mn820USEMOpymAGcqhnG2174Kduh1tLSUB_wiMHYXVS7Ui/exec';
+async function apiGet(sheet, params) {
+  const qs = new URLSearchParams(Object.assign({ sheet }, params || {})).toString();
+  const res = await fetch(API_URL + '?' + qs);
+  return res.json();
+}
+async function apiPost(sheet, row, opts) {
+  opts = opts || {};
+  const body = JSON.stringify({ sheet, row, key: opts.key, mode: opts.mode });
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids a CORS preflight against Apps Script
+    body
+  });
+  return res.json();
+}
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const todayISO = () => new Date().toISOString().slice(0,10);
+const fmtDate = d => new Date(d+'T00:00:00').toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- nav ---------- */
+$$('nav.bottom button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('nav.bottom button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    $$('.tab').forEach(t => t.classList.remove('active'));
+    $('#tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------- header ---------- */
+$('#dateLine').textContent = new Date().toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const hour = new Date().getHours();
+$('#greeting').textContent = hour < 12 ? 'Morning, Justin' : hour < 18 ? 'Afternoon, Justin' : 'Evening, Justin';
+
+/* ================= DIARY ================= */
+const diaryFields = ['workBusiness','ideasNew','ideasLearned','ideasListening','ideasResearch','finances',
+  'healthEnergy','healthExercise','healthSleep','healthFood','feelingScore','feeling','stress','gratitude',
+  'talkedWith','followUp','puttingOff','pendingDecisions','carryTomorrow','onMind'];
+
+let selectedDiaryDate = todayISO();
+
+const SCALE_FIELDS = ['healthEnergy', 'healthSleep', 'feelingScore'];
+function buildScale(name) {
+  const box = $('#scale-' + name);
+  if (!box) return;
+  let html = '';
+  for (let i = 0; i <= 10; i++) {
+    const id = name + '-' + i;
+    html += `<input type="radio" name="${name}" id="${id}" value="${i}"><label for="${id}">${i}</label>`;
+  }
+  box.innerHTML = html;
+}
+SCALE_FIELDS.forEach(buildScale);
+
+function setFieldValue(f, val) {
+  if (SCALE_FIELDS.includes(f)) {
+    $$('#diaryForm [name="' + f + '"]').forEach(r => { r.checked = (r.value === String(val)); });
+    return;
+  }
+  const el = $('#diaryForm [name="' + f + '"]');
+  if (el) el.value = val || '';
+}
+function getFieldValue(f) {
+  if (SCALE_FIELDS.includes(f)) {
+    const checked = $('#diaryForm [name="' + f + '"]:checked');
+    return checked ? checked.value : '';
+  }
+  const el = $('#diaryForm [name="' + f + '"]');
+  return el ? el.value.trim() : '';
+}
+
+function fillDiaryForm(entry) {
+  diaryFields.forEach(f => setFieldValue(f, entry ? entry[f] : ''));
+}
+
+async function renderDiaryStatus() {
+  $('#diaryStatus').textContent = 'Loading…';
+  try {
+    const r = await apiGet('Diary', { action: 'get', key: 'date', value: selectedDiaryDate });
+    const e = r.row;
+    const label = selectedDiaryDate === todayISO() ? 'today' : fmtDate(selectedDiaryDate);
+    $('#diaryStatus').textContent = e ? `Saved for ${label} ✓` : `Not written for ${label}`;
+    fillDiaryForm(e);
+  } catch (err) {
+    $('#diaryStatus').textContent = 'Could not load';
+    console.error(err);
+  }
+}
+
+async function renderDiaryHistory() {
+  const box = $('#diaryHistory');
+  box.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const r = await apiGet('Diary', {});
+    const entries = (r.rows || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date))).slice(0, 7);
+    if (!entries.length) { box.innerHTML = '<div class="empty">No entries yet</div>'; return; }
+    box.innerHTML = entries.map(e => `
+      <div class="hist-entry"><b>${fmtDate(e.date)}</b> — ${String(e.workBusiness || e.feeling || 'entry saved').slice(0,70)}</div>
+    `).join('');
+  } catch (err) {
+    box.innerHTML = '<div class="empty">Could not load entries</div>';
+    console.error(err);
+  }
+}
+
+$('#diaryForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button[type="submit"]');
+  const original = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const entry = { date: selectedDiaryDate };
+  diaryFields.forEach(f => entry[f] = getFieldValue(f));
+  try {
+    await apiPost('Diary', entry, { key: 'date' });
+    await renderDiaryStatus();
+    await renderDiaryHistory();
+    toast('Diary saved for ' + (selectedDiaryDate === todayISO() ? 'today' : fmtDate(selectedDiaryDate)));
+  } catch (err) {
+    toast('Could not save — check connection');
+    console.error(err);
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
+
+$('#diaryDate').addEventListener('change', ev => {
+  selectedDiaryDate = ev.target.value || todayISO();
+  renderDiaryStatus();
+});
+
+function diaryAsText(e) {
+  const s = (label, val) => val ? `${label}\n- ${val}\n\n` : '';
+  return `Diary — ${fmtDate(e.date)}\n\n` +
+    `Work & Business\n- ${e.workBusiness || 'none'}\n\n` +
+    `Ideas & Learning\n- New ideas: ${e.ideasNew || 'none'}\n- Learned: ${e.ideasLearned || 'none'}\n- Listening: ${e.ideasListening || 'none'}\n- Research: ${e.ideasResearch || 'none'}\n\n` +
+    `Finances & Wealth\n- ${e.finances || 'none'}\n\n` +
+    `Health & Energy\n- Energy: ${e.healthEnergy || '-'}/10\n- Exercise: ${e.healthExercise || 'none'}\n- Sleep: ${e.healthSleep || '-'}/10\n- Food/drink: ${e.healthFood || 'none'}\n\n` +
+    `Mindset & Feelings\n- Feeling: ${e.feelingScore || '-'}/10${e.feeling ? ' — ' + e.feeling : ''}\n- Stress/anxiety: ${e.stress || 'none'}\n- Gratitude: ${e.gratitude || 'none'}\n\n` +
+    `Relationships & People\n- Talked with: ${e.talkedWith || 'none'}\n- Follow-up: ${e.followUp || 'none'}\n\n` +
+    `Admin & Life Ops\n- Putting off: ${e.puttingOff || 'none'}\n- Pending decisions: ${e.pendingDecisions || 'none'}\n\n` +
+    `End of Day\n- Carry into tomorrow: ${e.carryTomorrow || 'none'}\n- On mind: ${e.onMind || 'none'}`;
+}
+
+$('#copyDiaryBtn').addEventListener('click', () => {
+  const e = { date: selectedDiaryDate };
+  diaryFields.forEach(f => e[f] = getFieldValue(f));
+  const text = diaryAsText(e);
+  navigator.clipboard?.writeText(text).then(() => toast('Copied to clipboard')).catch(() => toast('Copy failed — select manually'));
+});
+
+$('#diaryDate').value = selectedDiaryDate;
+$('#diaryDate').max = todayISO();
+renderDiaryStatus();
+renderDiaryHistory();
+
+/* ================= PROFILE QUESTIONS ================= */
+const QUESTION_BANK = [
+  { q: "What's the one thing that would make today a win?",
+    options: ["Shipped or fixed something in the product", "Talked to a customer or prospect", "Made a key decision", "Just got through the day", "Other"] },
+  { q: "What's currently blocking you the most?",
+    options: ["Not enough time", "Not sure what to prioritise", "A technical unknown", "Waiting on someone/something", "Other"] },
+  { q: "What decision have you been putting off?",
+    options: ["A pricing/business decision", "A technical/build decision", "A personal or health decision", "Nothing right now", "Other"] },
+  { q: "How's your working style feeling this week?",
+    options: ["Focused and consistent", "Scattered / reactive", "Overloaded", "Steady but slow", "Other"] },
+  { q: "What's on your mind that hasn't made it onto a task list?",
+    options: ["A worry about the business", "A personal/family thing", "An idea I haven't captured yet", "Nothing in particular", "Other"] },
+  { q: "How are you feeling about the 12-month revenue goal right now?",
+    options: ["Confident, on track", "Cautiously optimistic", "Behind, but recoverable", "Worried", "Other"] },
+  { q: "What's something you tried recently that didn't work?",
+    options: ["A feature/product idea", "An outreach or marketing attempt", "A time-management experiment", "Nothing this week", "Other"] },
+  { q: "Who mattered most in your conversations today?",
+    options: ["A customer or prospect", "A co-founder / collaborator", "Family or friend", "No one in particular", "Other"] },
+  { q: "What's eating your evening/night hours lately?",
+    options: ["Building the product", "Admin / life ops", "Doomscrolling / distraction", "Rest — and that's fine", "Other"] },
+  { q: "What's the smallest next step on your SaaS build right now?",
+    options: ["Talk to a user", "Ship a small fix", "Write or plan something", "Not sure yet", "Other"] },
+  { q: "What's one assumption about your business you're not sure is still true?",
+    options: ["Who the customer is", "What they'll pay", "How they'll find you", "None right now", "Other"] },
+  { q: "If you had 2 more hours today, what would you use them for?",
+    options: ["Building the product", "Talking to customers", "Rest / recovery", "Admin / catch-up", "Other"] }
+];
+function dayOfYear(d) { const start = new Date(d.getFullYear(),0,0); return Math.floor((d - start) / 864e5); }
+const todaysQuestion = QUESTION_BANK[dayOfYear(new Date()) % QUESTION_BANK.length];
+
+function renderProfileOptions(existing) {
+  const box = $('#profileOptions');
+  box.innerHTML = todaysQuestion.options.map((opt, i) => {
+    const id = 'profOpt-' + i;
+    return `<input type="radio" name="profileChoice" id="${id}" value="${opt.replace(/"/g,'&quot;')}"><label for="${id}">${opt}</label>`;
+  }).join('');
+  const otherBox = $('#profileOtherText');
+  if (existing) {
+    const radio = box.querySelector(`input[value="${String(existing.choice).replace(/"/g,'&quot;')}"]`);
+    if (radio) radio.checked = true;
+    if (existing.choice === 'Other') {
+      otherBox.style.display = 'block';
+      otherBox.value = existing.note || '';
+    } else {
+      otherBox.style.display = 'none';
+      otherBox.value = '';
+    }
+  } else {
+    otherBox.style.display = 'none';
+    otherBox.value = '';
+  }
+}
+
+$('#profileOptions').addEventListener('change', ev => {
+  if (ev.target.name !== 'profileChoice') return;
+  $('#profileOtherText').style.display = ev.target.value === 'Other' ? 'block' : 'none';
+});
+
+async function renderProfile() {
+  $('#profileQuestion').textContent = todaysQuestion.q;
+  $('#profileStatus').textContent = 'Loading…';
+  try {
+    const r = await apiGet('Profile', { action: 'get', key: 'date', value: todayISO() });
+    const existing = r.row;
+    renderProfileOptions(existing);
+    $('#profileStatus').textContent = existing ? 'Answered today ✓' : 'Not answered today';
+
+    const histRes = await apiGet('Profile', {});
+    const hist = (histRes.rows || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date))).slice(0,6);
+    const box = $('#profileHistory');
+    box.innerHTML = hist.length ? hist.map(a => `
+      <div class="hist-entry"><b>${fmtDate(a.date)}</b> — ${a.question}<br>${a.choice}${a.choice === 'Other' && a.note ? ' — ' + a.note : ''}</div>
+    `).join('') : '<div class="empty">No answers yet</div>';
+  } catch (err) {
+    $('#profileStatus').textContent = 'Could not load';
+    console.error(err);
+  }
+}
+
+$('#profileSaveBtn').addEventListener('click', async () => {
+  const checked = $('#profileOptions input[name="profileChoice"]:checked');
+  if (!checked) { toast('Pick an answer first'); return; }
+  const note = $('#profileOtherText').value.trim();
+  if (checked.value === 'Other' && !note) { toast('Write your own answer'); return; }
+  const btn = $('#profileSaveBtn');
+  btn.disabled = true;
+  try {
+    await apiPost('Profile', { date: todayISO(), question: todaysQuestion.q, choice: checked.value, note: checked.value === 'Other' ? note : '' }, { key: 'date' });
+    await renderProfile();
+    toast('Answer saved');
+  } catch (err) {
+    toast('Could not save — check connection');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+renderProfile();
+
+/* ================= LINKEDIN ================= */
+async function getLiLog() {
+  const r = await apiGet('LinkedInLog', {});
+  return r.rows || [];
+}
+async function setLiToday(status) {
+  await apiPost('LinkedInLog', { date: todayISO(), status }, { key: 'date' });
+  await renderLinkedin();
+}
+function computeStreak(log) {
+  const map = {}; log.forEach(l => map[l.date] = l.status);
+  let streak = 0; let d = new Date();
+  if (map[todayISO()] !== 'posted') d.setDate(d.getDate() - 1);
+  while (true) {
+    const iso = d.toISOString().slice(0,10);
+    if (map[iso] === 'posted') { streak++; d.setDate(d.getDate() - 1); } else break;
+  }
+  return streak;
+}
+async function renderLinkedin() {
+  let log = [];
+  try { log = await getLiLog(); } catch (err) { console.error(err); }
+  $('#liStreak').textContent = computeStreak(log);
+  const today = log.find(l => l.date === todayISO());
+  $('#liTodayStatus').textContent = today ? (today.status === 'posted' ? "Marked posted today ✓" : "Marked skipped today") : "Not logged yet today";
+
+  const last14 = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0,10);
+    const rec = log.find(l => l.date === iso);
+    last14.push(`<div class="hist-entry"><b>${fmtDate(iso)}</b> — ${rec ? (rec.status === 'posted' ? '✅ posted' : '⚪ skipped') : '—'}</div>`);
+  }
+  $('#liHistory').innerHTML = last14.join('');
+}
+$('#liPostedBtn').addEventListener('click', async () => { await setLiToday('posted'); toast('Nice — logged as posted'); });
+$('#liSkipBtn').addEventListener('click', async () => { await setLiToday('skipped'); toast('Logged as skipped'); });
+renderLinkedin();
+
+/* ---- weekly post suggestions (generated by the daily scheduled task, this just reads them) ---- */
+function getWeekStart(d) {
+  const date = new Date(d); const day = date.getDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  date.setDate(date.getDate() + diff); date.setHours(0,0,0,0);
+  return date.toISOString().slice(0,10);
+}
+
+let currentSuggestionRow = null;
+
+function renderLiSuggestions(row) {
+  const box = $('#liSuggestions');
+  currentSuggestionRow = row;
+  if (!row) { box.innerHTML = '<div class="empty">Not generated yet — runs automatically once a week</div>'; return; }
+  const items = [1,2,3]
+    .map(i => ({ hook: row['hook' + i], angle: row['angle' + i] }))
+    .filter(it => it.hook);
+  if (!items.length) { box.innerHTML = '<div class="empty">Not generated yet — runs automatically once a week</div>'; return; }
+  const offline = String(row.offline) === 'true';
+  box.innerHTML = (offline ? '<p class="muted" style="margin-bottom:8px;">Offline draft picks — AI generation was unavailable that run.</p>' : '') +
+    items.map((it, i) => `
+    <div class="item">
+      <div class="subj">${it.hook}</div>
+      <div class="snip">${it.angle}</div>
+      <button class="btn-secondary" style="margin-top:8px;" data-copy-idx="${i}">Copy draft</button>
+    </div>
+  `).join('');
+}
+
+async function loadLiSuggestions() {
+  const btn = $('#liSuggestBtn');
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.innerHTML = '<span class="spinner"></span> Checking...';
+  try {
+    const weekKey = getWeekStart(new Date());
+    const r = await apiGet('LinkedInSuggestions', { action: 'get', key: 'weekKey', value: weekKey });
+    $('#liSuggestMeta').textContent = r.row ? 'Updated ' + new Date(r.row.generatedAt).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) : 'Not generated yet';
+    renderLiSuggestions(r.row);
+  } catch (err) {
+    toast('Could not load suggestions');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+$('#liSuggestBtn').addEventListener('click', loadLiSuggestions);
+$('#liSuggestions').addEventListener('click', ev => {
+  const idx = ev.target.getAttribute('data-copy-idx');
+  if (idx === null || !currentSuggestionRow) return;
+  const n = Number(idx) + 1;
+  const text = currentSuggestionRow['hook' + n] + '\n\n' + currentSuggestionRow['angle' + n];
+  navigator.clipboard?.writeText(text).then(() => toast('Copied to clipboard')).catch(() => toast('Copy failed'));
+});
+
+loadLiSuggestions();
+
+/* ================= INBOX TRIAGE (classified daily by the scheduled task, this just reads it) ================= */
+function renderTriageResults(items) {
+  const card = $('#triageResultsCard');
+  const box = $('#triageResults');
+  if (!items.length) {
+    card.style.display = 'block';
+    box.innerHTML = '<div class="empty">Nothing flagged — inbox looks clear 👍</div>';
+    return;
+  }
+  card.style.display = 'block';
+  const order = { urgent: 0, action: 1, health: 2 };
+  items = items.slice().sort((a,b) => (order[a.tag] ?? 9) - (order[b.tag] ?? 9));
+  box.innerHTML = items.map(i => `
+    <div class="item">
+      <div class="from">${i.sender}<span class="badge ${i.tag}">${i.tag}</span></div>
+      <div class="subj">${i.subject}</div>
+      <div class="snip">${i.snippet}</div>
+    </div>
+  `).join('');
+}
+
+async function loadTriage() {
+  const btn = $('#triageBtn');
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.innerHTML = '<span class="spinner"></span> Checking...';
+  try {
+    const r = await apiGet('Triage', { since: todayISO() });
+    const items = (r.rows || []).filter(row => String(row.date) === todayISO());
+    $('#triageMeta').textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+    renderTriageResults(items);
+    toast(items.length ? `${items.length} flagged` : 'Inbox clear');
+  } catch (err) {
+    toast('Could not load triage');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+$('#triageBtn').addEventListener('click', loadTriage);
+loadTriage();
+
+/* ---------- PWA install ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(err => console.error('SW register failed', err));
+  });
+}
+</script>
+</body>
+</html>
