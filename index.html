@@ -688,7 +688,23 @@ const QUESTION_BANK = [
   { q: "What's one assumption about your business you're not sure is still true?",
     options: ["Who the customer is", "What they'll pay", "How they'll find you", "None right now", "Other"] },
   { q: "If you had 2 more hours today, what would you use them for?",
-    options: ["Building the product", "Talking to customers", "Rest / recovery", "Admin / catch-up", "Other"] }
+    options: ["Building the product", "Talking to customers", "Rest / recovery", "Admin / catch-up", "Other"] },
+  { q: "When you're figuring out a hard problem, what helps most?",
+    options: ["Talking it out loud with someone", "Writing/mapping it out on paper", "Sleeping on it", "Just starting and iterating", "Other"] },
+  { q: "How do you prefer bad news or pushback delivered?",
+    options: ["Straight, no cushioning", "Direct but with context on why", "Framed with a suggested next step", "Depends on how big the issue is", "Other"] },
+  { q: "What's missing from your current toolset that would actually save you time?",
+    options: ["Better task/notes system", "Less manual data entry", "Faster way to test ideas", "Nothing — tools aren't the bottleneck", "Other"] },
+  { q: "Notebooks and whiteboards only, no digital notes — deliberate choice or just habit?",
+    options: ["Deliberate — digital doesn't stick for me", "Habit, haven't found the right tool", "Might switch if something clicked", "Doesn't matter to me either way", "Other"] },
+  { q: "What from your supply chain/ops background do you lean on most in the SaaS build?",
+    options: ["Process thinking / systemising things", "Reading data and spotting bottlenecks", "Managing constraints and trade-offs", "Not much crosses over, actually", "Other"] },
+  { q: "Where do you feel most out of your depth right now?",
+    options: ["Technical/engineering side", "Marketing and finding customers", "Pricing and business model", "Nowhere in particular", "Other"] },
+  { q: "When Claude gets something wrong, what's usually the cause?",
+    options: ["Missing context I didn't give it", "Moved too fast without checking in", "Misjudged what mattered to me", "Doesn't happen often", "Other"] },
+  { q: "What's one thing you'd want Claude to do differently?",
+    options: ["Push back more", "Ask fewer questions, just act", "Explain reasoning more", "Nothing — it's working well", "Other"] }
 ];
 function dayOfYear(d) { const start = new Date(d.getFullYear(),0,0); return Math.floor((d - start) / 864e5); }
 const todaysQuestion = QUESTION_BANK[dayOfYear(new Date()) % QUESTION_BANK.length];
